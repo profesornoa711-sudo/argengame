@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Argento - Cultura General</title>
+    <style>
+        :root {
+            --arg-blue: #75AADB;
+            --arg-white: #FFFFFF;
+            --arg-sun: #F4B925;
+            --text-color: #333;
+            --correct: #43A047;
+            --wrong: #E53935;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--arg-blue) 0%, var(--arg-white) 50%, var(--arg-blue) 100%);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            background: white;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            overflow: hidden;
+            text-align: center;
+            position: relative;
+        }
+
+        /* Headers & Branding */
+        .header {
+            background-color: var(--arg-blue);
+            padding: 20px;
+            color: white;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .sun-icon {
+            font-size: 2rem;
+            color: var(--arg-sun);
+            filter: drop-shadow(0 0 5px rgba(244, 185, 37, 0.8));
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            padding: 20px;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Start Screen */
+        .start-btn {
+            background-color: var(--arg-sun);
+            color: #333;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #cca300;
+            transition: transform 0.1s;
+        }
+
+        .start-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #cca300;
+        }
+
+        /* Quiz UI */
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 10px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid var(--arg-blue);
+            padding: 12px;
+            border-radius: 15px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .option-btn:hover {
+            background-color: #f0f8ff;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct);
+            color: white;
+            border-color: var(--correct);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong);
+            color: white;
+            border-color: var(--wrong);
+        }
+
+        .next-btn {
+            background-color: var(--arg-blue);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            display: none; /* Hidden until answered */
+        }
+
+        /* Modals (Motivation & Ads) */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            width: 80%;
+            text-align: center;
+        }
+
+        .modal-img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .close-modal-btn {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* Ad Specific */
+        .ad-banner {
+            width: 100%;
+            height: 250px;
+            background-color: #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed #999;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="sun-icon">☀️</div>
+        <h1>Quiz Argento</h1>
+    </div>
+
+    <!-- PANTALLA DE INICIO -->
+    <div id="start-screen" class="screen active">
+        <p>¿Cuánto sabés de nuestra cultura?</p>
+        <p>10 Preguntas - Estilo Preguntados</p>
+        <button class="start-btn" onclick="startGame()">¡JUGAR!</button>
+    </div>
+
+    <!-- PANTALLA DE JUEGO -->
+    <div id="quiz-screen" class="screen">
+        <div style="font-size: 0.9rem; color: #777;">Pregunta <span id="q-current">1</span>/10</div>
+        <div class="question-text" id="question"></div>
+        <div class="options-container" id="options">
+            <!-- Las opciones se generan con JS -->
+        </div>
+        <button id="next-btn" class="next-btn">SIGUIENTE >></button>
+    </div>
+
+    <!-- PANTALLA FINAL -->
+    <div id="end-screen" class="screen">
+        <h2>¡Terminaste!</h2>
+        <p>Tu puntaje final:</p>
+        <h1 id="final-score" style="color: var(--arg-sun); font-size: 3rem;">0</h1>
+        <button class="start-btn" onclick="location.reload()">Jugar de nuevo</button>
+    </div>
+
+    <!-- MODAL MOTIVACIONAL (CADA 3) -->
+    <div id="motivation-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color: var(--arg-blue);">¡VAMOS CAMPEÓN!</h3>
+            <img src="https://media1.tenor.com/m/Zf2q3yH0ZtYAAAAC/messi-argentina.gif" alt="Vamos Argentina" class="modal-img">
+            <p>¡Venís re bien! A seguir sumando.</p>
+            <button class="close-modal-btn" onclick="closeModal('motivation-modal')">Continuar</button>
+        </div>
+    </div>
+
+    <!-- MODAL ANUNCIO (CADA 4) -->
+    <div id="ad-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div style="font-size: 0.8rem; text-align: right; color: #999;">Publicidad</div>
+            <div class="ad-banner" id="ad-content">
+                <!-- Espacio simulado para anuncio -->
+                <p>🔥 OFERTAS INCREÍBLES 🔥<br>Hacé clic para ver más</p>
+            </div>
+            <button class="close-modal-btn" onclick="closeModal('ad-modal')">Cerrar Anuncio</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- CONFIGURACIÓN ---
+    const popunderUrl = "https://www.effectivegatecpm.com/e7nskaar?key=e6e9e6ba2c2a51c28596c23af4576e66";
+    
+    // --- DATOS DEL QUIZ ---
+    const questions = [
+        {
+            q: "¿Quién es el autor del 'Martín Fierro'?",
+            options: ["Jorge Luis Borges", "Julio Cortázar", "José Hernández", "Ernesto Sabato"],
+            correct: 2
+        },
+        {
+            q: "¿En qué año ganó Argentina su tercera Copa Mundial de Fútbol?",
+            options: ["1986", "2022", "1978", "2014"],
+            correct: 1
+        },
+        {
+            q: "¿Cuál es la bebida infusión tradicional por excelencia?",
+            options: ["Café", "Té", "Mate", "Fernet"],
+            correct: 2
+        },
+        {
+            q: "¿Dónde se encuentra el Glaciar Perito Moreno?",
+            options: ["Santa Cruz", "Chubut", "Tierra del Fuego", "Neuquén"],
+            correct: 0
+        },
+        {
+            q: "¿Qué comida es típica de los domingos argentinos?",
+            options: ["Sushi", "Asado", "Pizza", "Tacos"],
+            correct: 1
+        },
+        {
+            q: "¿Quién es conocido como el 'Padre de la Patria'?",
+            options: ["Manuel Belgrano", "Domingo Sarmiento", "José de San Martín", "Mariano Moreno"],
+            correct: 2
+        },
+        {
+            q: "¿En qué provincia se encuentra el Cerro Aconcagua?",
+            options: ["Córdoba", "Salta", "Mendoza", "San Juan"],
+            correct: 2
+        },
+        {
+            q: "¿Cómo se llama el género musical originario del Río de la Plata?",
+            options: ["Tango", "Samba", "Cuarteto", "Chacarera"],
+            correct: 0
+        },
+        {
+            q: "¿Qué dibujo animado argentino es famoso por Mafalda?",
+            options: ["Fontanarrosa", "Quino", "Caloi", "Nik"],
+            correct: 1
+        },
+        {
+            q: "¿Qué se celebra el 25 de Mayo?",
+            options: ["Independencia", "Día de la Bandera", "Revolución de Mayo", "Muerte de San Martín"],
+            correct: 2
+        }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let questionsAnsweredCount = 0; // Para controlar los modales
+
+    // --- ELEMENTOS DOM ---
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const endScreen = document.getElementById('end-screen');
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const nextBtn = document.getElementById('next-btn');
+    const qCountEl = document.getElementById('q-current');
+    const finalScoreEl = document.getElementById('final-score');
+
+    // --- FUNCIONES ---
+
+    function startGame() {
+        startScreen.classList.remove('active');
+        quizScreen.classList.add('active');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        // Reset UI
+        nextBtn.style.display = 'none';
+        optionsEl.innerHTML = '';
+        
+        const q = questions[currentQuestion];
+        questionEl.innerText = q.q;
+        qCountEl.innerText = currentQuestion + 1;
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => selectAnswer(index, q.correct);
+            optionsEl.appendChild(btn);
+        });
+    }
+
+    function selectAnswer(selectedIndex, correctIndex) {
+        // Deshabilitar botones para no elegir de nuevo
+        const buttons = optionsEl.querySelectorAll('.option-btn');
+        buttons.forEach(btn => btn.disabled = true);
+
+        if (selectedIndex === correctIndex) {
+            buttons[selectedIndex].classList.add('correct');
+            score++;
+        } else {
+            buttons[selectedIndex].classList.add('wrong');
+            buttons[correctIndex].classList.add('correct'); // Mostrar la correcta
+        }
+
+        nextBtn.style.display = 'block';
+    }
+
+    // LISTENER DEL BOTÓN SIGUIENTE (Lógica Principal)
+    nextBtn.addEventListener('click', function() {
+        // 1. POPUNDER LOGIC (Siempre que se da click a siguiente)
+        window.open(popunderUrl, '_blank');
+
+        // Aumentar contador de preguntas respondidas para la lógica de modales
+        questionsAnsweredCount++;
+        
+        // 2. LÓGICA DE MODALES (Prioridad)
+        
+        // Si es múltiplo de 4 -> Anuncio
+        if (questionsAnsweredCount % 4 === 0 && currentQuestion < questions.length - 1) {
+            document.getElementById('ad-modal').style.display = 'flex';
+        }
+        // Si es múltiplo de 3 (y no de 4 para evitar conflicto, aunque 12 es el primero que choca) -> Motivación
+        else if (questionsAnsweredCount % 3 === 0 && currentQuestion < questions.length - 1) {
+            document.getElementById('motivation-modal').style.display = 'flex';
+        } 
+        // Flujo normal
+        else {
+            advanceGame();
+        }
+    });
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+        advanceGame();
+    }
+
+    function advanceGame() {
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        quizScreen.classList.remove('active');
+        endScreen.classList.add('active');
+        finalScoreEl.innerText = score + "/10";
+    }
+
+    // Configurar clic en el banner falso para abrir el link también
+    document.getElementById('ad-content').addEventListener('click', () => {
+        window.open(popunderUrl, '_blank');
+    });
+
+</script>
+
+</body>
+</html>
